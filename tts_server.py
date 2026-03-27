@@ -41,10 +41,10 @@ logger = logging.getLogger("tts_server")
 
 # ── 설정 ──────────────────────────────────────────────────────────────────────
 
+import argparse
 import os
 
 HOST           = os.getenv("TTS_HOST", "0.0.0.0")
-PORT           = int(os.getenv("TTS_PORT", "8765"))
 MODEL_ID       = os.getenv("TTS_MODEL", "Qwen/Qwen3-TTS-12Hz-0.6B-Base")
 LANGUAGE       = os.getenv("TTS_LANGUAGE", "Korean")
 CHUNK_SIZE     = int(os.getenv("TTS_CHUNK_SIZE", "4"))
@@ -188,6 +188,14 @@ class SentenceBuffer:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     engine.load()
+    # 레퍼런스 오디오 캐시 워밍업 (첫 사용자 지연 방지)
+    logger.info("레퍼런스 오디오 캐시 워밍업 시작...")
+    try:
+        for _ in engine.stream("안녕하세요."):
+            pass
+        logger.info("레퍼런스 오디오 캐시 워밍업 완료")
+    except Exception as e:
+        logger.warning(f"캐시 워밍업 실패 (무시): {e}")
     yield
     logger.info("서버 종료")
 
@@ -302,7 +310,11 @@ async def health():
 # ── 실행 ──────────────────────────────────────────────────────────────────────
 
 def main():
-    uvicorn.run("tts_server:app", host=HOST, port=PORT, reload=False, log_level="info")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=int(os.getenv("TTS_PORT", "8765")))
+    args = parser.parse_args()
+    logger.info(f"TTS 서버 시작: {HOST}:{args.port}")
+    uvicorn.run("tts_server:app", host=HOST, port=args.port, reload=False, log_level="info")
 
 
 if __name__ == "__main__":
