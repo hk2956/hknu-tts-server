@@ -1,14 +1,15 @@
 @echo off
-echo TTS 서버 종료 중...
-
-REM NGINX 종료
 set NGINX_PATH=C:\nginx
+
+echo Stopping NGINX...
 cd /d %NGINX_PATH% && nginx.exe -s stop 2>nul
 
-REM Python TTS 서버 프로세스 종료
-taskkill /FI "WINDOWTITLE eq TTS Server 9001" /F >nul 2>&1
-taskkill /FI "WINDOWTITLE eq TTS Server 9002" /F >nul 2>&1
-taskkill /FI "WINDOWTITLE eq TTS Server 9003" /F >nul 2>&1
+echo Stopping TTS servers...
+for %%p in (9001 9002 9003) do (
+    for /f "tokens=5" %%i in ('netstat -ano ^| findstr :%%p ^| findstr LISTENING') do (
+        taskkill /PID %%i /F >nul 2>&1
+    )
+)
 
-echo 모든 서버가 종료되었습니다.
+echo All servers stopped.
 pause
