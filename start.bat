@@ -10,8 +10,3 @@ start "TTS Server 9003" cmd /k "cd /d %SERVER_DIR% && .venv\Scripts\python.exe t
 timeout /t 25 /nobreak >nul
 
 cd /d %NGINX_PATH% && nginx.exe -c %SERVER_DIR%nginx\nginx.conf
-
-echo Load balancer : http://localhost:9000
-echo TTS Server 1  : http://localhost:9001
-echo TTS Server 2  : http://localhost:9002
-echo TTS Server 3  : http://localhost:9003
